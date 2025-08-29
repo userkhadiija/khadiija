@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Neon Heart with Moving Roses (Local)</title>
+<style>
+  :root{
+    --overlay: rgba(0,0,0,0.55);
+  }
+  html,body{ height:100%; margin:0; padding:0; font-family: Arial, sans-serif; background:#000; }
+  /* background that looks like roses (no external image) */
+  body{
+    background:
+      radial-gradient(circle at 10% 20%, rgba(40,10,20,0.35), transparent 15%),
+      radial-gradient(circle at 80% 80%, rgba(50,6,20,0.34), transparent 18%),
+      linear-gradient(135deg,#13040b 0%, #1a0720 40%, #0f0310 100%);
+    overflow:hidden;
+  }
+
+  /* slow subtle movement of the layered background */
+  @keyframes bgShift {
+    0% { background-position: 0% 0%, 0% 0%, 0% 0%; }
+    50% { background-position: 8% 6%, -6% -8%, 0% 0%; }
+    100% { background-position: 0% 0%, 0% 0%, 0% 0%; }
+  }
+  body { animation: bgShift 30s ease-in-out infinite; }
+
+  .overlay {
+    position:fixed; inset:0; background:var(--overlay); z-index:2;
+  }
+
+  .stage {
+    position:relative; z-index:4; height:100vh;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    pointer-events:none; /* makes clicking go through if needed */
+  }
+
+  /* Neon heart */
+  .heart {
+    font-size: 220px;
+    line-height: 0.8;
+    color: #ff1e90;
+    text-shadow:
+      0 0 10px #ff1e90,
+      0 0 20px #ff1e90,
+      0 0 40px #ff1493,
+      0 0 80px #ff1493,
+      0 0 120px #ff1493;
+    animation: glow 1.6s infinite alternate, beat 1s infinite;
+    transform-origin:center;
+    z-index:5;
+    pointer-events:auto;
+  }
+
+  @keyframes glow {
+    from {
+      text-shadow:
+        0 0 18px #ff1e90,
+        0 0 36px #ff1e90,
+        0 0 72px #ff1493,
+        0 0 120px #ff1493;
+    }
+    to {
+      text-shadow:
+        0 0 30px #ff69b4,
+        0 0 60px #ff69b4,
+        0 0 110px #ff1493,
+        0 0 180px #ff1493;
+    }
+  }
+
+  @keyframes beat {
+    0%,100% { transform: scale(1); }
+    25% { transform: scale(1.08); }
+    50% { transform: scale(0.96); }
+    75% { transform: scale(1.04); }
+  }
+
+  .name {
+    margin-top:30px;
+    font-size: 40px;
+    font-weight:800;
+    color:#ffd1ea;
+    text-shadow: 0 0 12px #ff66cc, 0 0 28px #ff33cc;
+    z-index:5;
+    pointer-events:auto;
+  }
+
+  /* petals container (behind the heart but above background) */
+  .petal-wrap { position:fixed; inset:0; overflow:hidden; z-index:3; pointer-events:none; }
+
+  .petal {
+    position:absolute;
+    width: 26px; height: 36px;
+    background: radial-gradient(circle at 35% 35%, #fff5f8 0%, #ffb6d6 18%, #ff6a9e 55%, rgba(255,45,120,0.9) 80%);
+    border-radius: 55% 45% 55% 45% / 60% 60% 40% 40%;
+    filter: blur(0.6px) drop-shadow(0 4px 6px rgba(0,0,0,0.36));
+    opacity: 0.95;
+    transform-origin: 50% 20%;
+    will-change: transform, opacity;
+    animation-name: fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    mix-blend-mode: screen;
+  }
+
+  @keyframes fall {
+    0% {
+      transform: translateY(-15vh) rotate(var(--r)) translateX(0) scale(var(--s));
+      opacity: 0;
+    }
+    10% { opacity: 1; }
+    50% {
+      transform: translateY(45vh) rotate(calc(var(--r) + 180deg)) translateX(60px) scale(var(--s));
+      opacity: 0.95;
+    }
+    100% {
+      transform: translateY(115vh) rotate(calc(var(--r) + 540deg)) translateX(-60px) scale(var(--s));
+      opacity: 0;
+    }
+  }
+
+  /* responsive tweaks */
+  @media (max-width:600px){
+    .heart{ font-size:140px; }
+    .name{ font-size:24px; margin-top:18px; }
+    .petal{ width:18px; height:26px; }
+  }
+</style>
+</head>
+<body>
+  <div class="overlay"></div>
+
+  <!-- petals live here (JS will create them) -->
+  <div class="petal-wrap" aria-hidden="true"></div>
+
+  <div class="stage" role="main" aria-label="Neon heart with roses">
+    <div class="heart" aria-hidden="false">❤</div>
+    <div class="name">💜 user_Khadiija 💜</div> <!-- غيّر الاسم هنا -->
+  </div>
+
+<script>
+  // === إعداد البتلات المتحركة (لا يحتاج أي صورة خارجية) ===
+  (function(){
+    const COUNT = 18; // عدد البتلات (خفيف للأداء). زد لو تحب.
+    const wrap = document.querySelector('.petal-wrap');
+
+    for(let i=0;i<COUNT;i++){
+      const p = document.createElement('div');
+      p.className = 'petal';
+      // عشوائيات لكل بتلة
+      const left = Math.random()*100;
+      const dur = 6 + Math.random()*9; // بين ~6s و ~15s
+      const delay = -Math.random()*dur; // تبدأ متفرقة مسبقًا
+      const rot = (Math.random()*360).toFixed(0) + 'deg';
+      const scale = (0.7 + Math.random()*0.6).toFixed(2);
+      p.style.left = left + '%';
+      p.style.top = '-' + (5 + Math.random()*8) + 'vh';
+      p.style.width = (18 + Math.random()*20) + 'px';
+      p.style.height = (24 + Math.random()*30) + 'px';
+      p.style.animationDuration = dur + 's';
+      p.style.animationDelay = delay + 's';
+      p.style.setProperty('--r', rot);
+      p.style.setProperty('--s', scale);
+      // slight horizontal offset to start (so they don't all drop the same path)
+      p.style.transform = 'translateX(' + (Math.random()*30-15) + 'px) rotate(' + rot + ')';
+      wrap.appendChild(p);
+    }
+
+    // optional: reduce petal count on small screens for perf
+    function adjustForSize(){
+      if(window.innerWidth < 480){
+        // keep first 10 petals only
+        const petals = wrap.querySelectorAll('.petal');
+        petals.forEach((el, idx) => { if(idx>9) el.style.display='none'; });
+      }
+    }
+    adjustForSize();
+    window.addEventListener('resize', adjustForSize);
+  })();
+</script>
+</body>
+</html>
